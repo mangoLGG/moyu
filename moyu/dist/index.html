@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="墨屿">
+  <meta name="description" content="在设备上阅读 Markdown 文稿。支持中文排版、目录、查找、书签和夜间阅读。">
+  <meta name="referrer" content="no-referrer">
+  <meta name="application-version" content="1.1.1">
+  <title>墨屿 · Markdown 阅读器</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="vendor/math.css">
+  <link rel="stylesheet" href="style.css?v=1.1.1">
+  <script defer src="vendor/reader.min.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="reader.js?v=1.1.1"></script>
+  <script defer src="import.js?v=1.1.1"></script>
+  <script defer src="app.js?v=1.1.1"></script>
+</head>
+<body>
+  <noscript>请开启 JavaScript 以在设备上阅读文稿。</noscript>
+  <input hidden id="batchPicker" type="file" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdx,.txt,.text,text/markdown,text/plain" multiple>
+  <div id="shell">
+    <div id="shade" hidden></div>
+    <aside id="sidebar" aria-label="文稿和目录">
+      <div class="brandrow">
+        <div class="wordmark"><img src="assets/mark.svg" alt="">墨屿</div>
+        <button class="iconbtn" id="collapse" aria-label="收起侧栏" data-icon="panel"></button>
+      </div>
+      <div class="import-area">
+        <label id="open" class="primary native-picker">
+          <i data-icon="folder"></i>打开文件
+          <input id="picker" type="file" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdx,.txt,.text,text/markdown,text/plain" aria-label="打开文件">
+        </label>
+      </div>
+      <nav id="nav" aria-label="阅读导航">
+        <section>
+          <button class="group-label" aria-expanded="true" aria-controls="recent">最近阅读<i data-icon="down"></i></button>
+          <ul id="recent" class="file-list"></ul>
+        </section>
+        <section id="markGroup" hidden>
+          <button class="group-label" aria-expanded="true" aria-controls="marks">我的书签<i data-icon="down"></i></button>
+          <ul id="marks" class="file-list"></ul>
+        </section>
+        <section>
+          <button class="group-label" aria-expanded="true" aria-controls="toc">本文目录<i data-icon="down"></i></button>
+          <ul id="toc"></ul>
+        </section>
+      </nav>
+      <div class="progress">
+        <label for="progress">阅读进度 <output id="percent">0%</output></label>
+        <input type="range" min="0" max="1000" value="0" id="progress" aria-label="阅读进度">
+      </div>
+      <div class="sidefoot">
+        <button id="settings"><i data-icon="gear"></i>设置</button>
+        <button class="iconbtn" id="theme" aria-label="切换到深色模式" data-icon="moon"></button>
+      </div>
+    </aside>
+    <main id="main">
+      <header id="bar" aria-label="文稿工具栏">
+        <button class="iconbtn" id="expand" aria-label="展开侧栏" data-icon="panel"></button>
+        <label id="openTop" class="native-picker"><i data-icon="folder"></i><span>打开文件</span><input id="topPicker" type="file" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdx,.txt,.text,text/markdown,text/plain" aria-label="打开文件"></label>
+        <div id="titlebar"><i data-icon="file"></i><span id="filename"></span></div>
+        <div class="actions" role="group" aria-label="阅读工具">
+          <button class="iconbtn" id="find" aria-label="查找" data-icon="search"></button>
+          <button class="iconbtn" id="bookmark" aria-label="添加书签" aria-pressed="false" data-icon="bookmark"></button>
+          <button class="iconbtn typebtn" id="type" aria-label="阅读排版" aria-expanded="false" aria-controls="typePanel">Aa</button>
+          <span class="divider"></span>
+          <button class="iconbtn" id="focus" aria-label="专注阅读" data-icon="focus"></button>
+          <button class="iconbtn" id="more" aria-label="更多操作" aria-expanded="false" aria-controls="morePanel" data-icon="dots"></button>
+        </div>
+      </header>
+      <div id="searchbar" hidden>
+        <i data-icon="search"></i>
+        <input type="search" id="query" placeholder="在文稿中查找" aria-label="在文稿中查找" autocomplete="off" autocapitalize="off">
+        <span id="matches" role="status"></span>
+        <button class="iconbtn" id="prev" aria-label="上一处" data-icon="up"></button>
+        <button class="iconbtn" id="next" aria-label="下一处" data-icon="down"></button>
+        <button class="iconbtn" id="endfind" aria-label="关闭查找" data-icon="x"></button>
+      </div>
+      <div id="reading" aria-busy="true" tabindex="0" role="region" aria-label="阅读区">
+        <article id="article"><p class="empty">正在打开文稿…</p></article>
+      </div>
+      <button hidden class="iconbtn" id="exit" aria-label="退出专注阅读" data-icon="shrink"></button>
+      <div id="topline"></div>
+    </main>
+  </div>
+  <div id="popoverLayer" hidden>
+    <section class="popover" id="typePanel" aria-label="阅读排版" hidden>
+      <div class="panelTitle"><strong>阅读排版</strong><button class="text-btn" id="resetStyle">恢复默认</button></div>
+      <div class="prefs">
+        <div class="themes" data-setting="theme" aria-label="阅读主题">
+          <button data-value="light"><span>文</span>明亮</button>
+          <button data-value="paper"><span>文</span>暖纸</button>
+          <button data-value="dark"><span>文</span>深色</button>
+          <button data-value="auto"><span><i data-icon="auto"></i></span>自动</button>
+        </div>
+        <div class="pref"><span>字体</span><div class="segments" data-setting="font">
+          <button data-value="sans">黑体</button><button data-value="serif">宋体</button><button data-value="mono">等宽</button>
+        </div></div>
+        <div class="pref"><label for="size">字号</label><div class="sliderrow">
+          <button class="iconbtn" id="smaller" aria-label="减小字号" data-icon="minus"></button>
+          <input type="range" id="size" min="14" max="32" step="1">
+          <button class="iconbtn" id="larger" aria-label="增大字号" data-icon="plus"></button>
+          <output for="size" id="sizeValue"></output>
+        </div></div>
+        <div class="pref"><span>行距</span><div class="segments" data-setting="leading">
+          <button data-value="1.55">紧凑</button><button data-value="1.9">标准</button><button data-value="2.25">宽松</button>
+        </div></div>
+        <div class="pref"><span>版心</span><div class="segments" data-setting="width">
+          <button data-value="600">窄</button><button data-value="760">中</button><button data-value="920">宽</button>
+        </div></div>
+      </div>
+    </section>
+    <div class="popover menu" id="morePanel" hidden>
+      <button data-action="open"><i data-icon="folder"></i>打开文件</button>
+      <button data-action="batch"><i data-icon="copy"></i>打开多个文件</button>
+      <button data-action="paste"><i data-icon="paste"></i>粘贴文本</button>
+      <hr>
+      <button data-action="source"><i data-icon="code"></i><span>查看源文</span></button>
+      <button data-action="copy"><i data-icon="copy"></i>复制全文</button>
+      <button data-action="download"><i data-icon="save"></i>保存文稿副本</button>
+      <button data-action="print"><i data-icon="printer"></i>打印 / 存为 PDF</button>
+      <hr>
+      <button data-action="home"><i data-icon="home"></i>添加到主屏幕</button>
+      <button data-action="settings"><i data-icon="gear"></i>设置</button>
+    </div>
+    <div class="popover menu" id="filePanel" hidden>
+      <button data-action="read"><i data-icon="book"></i>阅读文稿</button>
+      <button data-action="save"><i data-icon="save"></i>保存文稿副本</button>
+      <button data-action="remove" class="danger"><i data-icon="trash"></i>从列表移除</button>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="dialogHead"><h2 id="dialogTitle"></h2><button class="iconbtn" aria-label="关闭" data-icon="x" id="closeDialog"></button></div>
+    <div id="dialogBody"></div>
+  </dialog>
+  <div id="fileStatus" hidden>
+    <span id="fileSpinner" aria-hidden="true"></span>
+    <span id="fileMessage" role="status" aria-live="polite"></span>
+    <button id="fileHelp" class="text-btn">打开帮助</button>
+    <button id="fileDismiss" class="iconbtn" aria-label="取消打开" data-icon="x"></button>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <div id="drop" hidden><i data-icon="folder"></i>松开即可阅读</div>
+</body>
+</html>
